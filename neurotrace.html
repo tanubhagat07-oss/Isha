@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NeuroTrace – Early Neurological Risk Detection via AI</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --surface3: #1e2d45;
+    --border: #1e3a5f;
+    --accent: #3b82f6;
+    --accent2: #6366f1;
+    --accent3: #8b5cf6;
+    --teal: #14b8a6;
+    --green: #22c55e;
+    --yellow: #f59e0b;
+    --red: #ef4444;
+    --text: #f1f5f9;
+    --text2: #94a3b8;
+    --text3: #64748b;
+    --gradient: linear-gradient(135deg, #3b82f6, #8b5cf6);
+    --gradient2: linear-gradient(135deg, #14b8a6, #3b82f6);
+    --glow: 0 0 30px rgba(59,130,246,0.15);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'Segoe UI',system-ui,sans-serif; min-height:100vh; overflow-x:hidden; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width:6px; } ::-webkit-scrollbar-track { background:var(--bg); } ::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+
+  /* SIDEBAR */
+  .sidebar { position:fixed; left:0; top:0; width:240px; height:100vh; background:var(--surface); border-right:1px solid var(--border); display:flex; flex-direction:column; z-index:100; padding:0; }
+  .sidebar-logo { padding:24px 20px 20px; border-bottom:1px solid var(--border); }
+  .logo-mark { display:flex; align-items:center; gap:10px; }
+  .logo-icon { width:36px; height:36px; background:var(--gradient); border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px; }
+  .logo-text { font-size:18px; font-weight:700; background:var(--gradient); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .logo-sub { font-size:10px; color:var(--text3); margin-top:2px; letter-spacing:0.5px; }
+  .nav-section { padding:16px 12px 4px; font-size:10px; color:var(--text3); text-transform:uppercase; letter-spacing:1px; }
+  .nav-item { display:flex; align-items:center; gap:10px; padding:10px 12px; margin:2px 8px; border-radius:8px; cursor:pointer; color:var(--text2); font-size:13px; transition:all 0.2s; }
+  .nav-item:hover { background:var(--surface2); color:var(--text); }
+  .nav-item.active { background:rgba(59,130,246,0.15); color:var(--accent); border:1px solid rgba(59,130,246,0.2); }
+  .nav-item .icon { font-size:16px; width:20px; text-align:center; }
+  .nav-badge { margin-left:auto; background:var(--accent); color:white; font-size:10px; padding:1px 6px; border-radius:10px; font-weight:600; }
+  .sidebar-footer { margin-top:auto; padding:16px; border-top:1px solid var(--border); }
+  .user-card { display:flex; align-items:center; gap:10px; }
+  .avatar { width:34px; height:34px; border-radius:50%; background:var(--gradient); display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; color:white; }
+  .user-info .name { font-size:13px; font-weight:600; }
+  .user-info .role { font-size:11px; color:var(--text3); }
+
+  /* MAIN */
+  .main { margin-left:240px; min-height:100vh; }
+  .topbar { position:sticky; top:0; background:rgba(10,14,26,0.9); backdrop-filter:blur(12px); border-bottom:1px solid var(--border); padding:16px 28px; display:flex; align-items:center; justify-content:space-between; z-index:50; }
+  .topbar-title { font-size:18px; font-weight:700; }
+  .topbar-sub { font-size:12px; color:var(--text3); margin-top:1px; }
+  .topbar-actions { display:flex; gap:10px; align-items:center; }
+  .btn { padding:8px 16px; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; border:none; transition:all 0.2s; }
+  .btn-primary { background:var(--gradient); color:white; }
+  .btn-primary:hover { opacity:0.9; transform:translateY(-1px); box-shadow:0 4px 15px rgba(59,130,246,0.3); }
+  .btn-ghost { background:transparent; color:var(--text2); border:1px solid var(--border); }
+  .btn-ghost:hover { border-color:var(--accent); color:var(--accent); }
+  .btn-danger { background:rgba(239,68,68,0.15); color:var(--red); border:1px solid rgba(239,68,68,0.3); }
+  .btn-success { background:rgba(34,197,94,0.15); color:var(--green); border:1px solid rgba(34,197,94,0.3); }
+
+  /* PAGE */
+  .page { display:none; padding:28px; }
+  .page.active { display:block; }
+
+  /* CARDS */
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:20px; }
+  .card-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+  .card-title { font-size:14px; font-weight:600; color:var(--text2); text-transform:uppercase; letter-spacing:0.5px; }
+
+  /* GRID */
+  .grid-4 { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:20px; }
+  .grid-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:20px; }
+  .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px; }
+  .grid-2-1 { display:grid; grid-template-columns:2fr 1fr; gap:16px; margin-bottom:20px; }
+
+  /* STAT CARDS */
+  .stat-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:20px; position:relative; overflow:hidden; transition:all 0.2s; }
+  .stat-card:hover { border-color:var(--accent); box-shadow:var(--glow); transform:translateY(-2px); }
+  .stat-card::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:var(--gradient); }
+  .stat-label { font-size:11px; color:var(--text3); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px; }
+  .stat-value { font-size:28px; font-weight:800; background:var(--gradient); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .stat-sub { font-size:12px; color:var(--text3); margin-top:6px; }
+  .stat-trend { display:inline-flex; align-items:center; gap:4px; font-size:11px; padding:2px 8px; border-radius:20px; margin-top:8px; }
+  .trend-up { background:rgba(34,197,94,0.1); color:var(--green); }
+  .trend-down { background:rgba(239,68,68,0.1); color:var(--red); }
+  .trend-neutral { background:rgba(148,163,184,0.1); color:var(--text3); }
+
+  /* NRI GAUGE */
+  .nri-container { display:flex; flex-direction:column; align-items:center; }
+  .gauge-wrap { position:relative; width:180px; height:180px; }
+  .gauge-wrap canvas { width:180px!important; height:180px!important; }
+  .gauge-center { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); text-align:center; }
+  .gauge-score { font-size:36px; font-weight:900; }
+  .gauge-label { font-size:11px; color:var(--text3); }
+  .risk-label { font-size:13px; font-weight:600; padding:6px 16px; border-radius:20px; margin-top:12px; }
+  .risk-low { background:rgba(34,197,94,0.15); color:var(--green); border:1px solid rgba(34,197,94,0.3); }
+  .risk-med { background:rgba(245,158,11,0.15); color:var(--yellow); border:1px solid rgba(245,158,11,0.3); }
+  .risk-high { background:rgba(239,68,68,0.15); color:var(--red); border:1px solid rgba(239,68,68,0.3); }
+
+  /* BIOMARKER BARS */
+  .biomarker-row { display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--border); }
+  .biomarker-row:last-child { border-bottom:none; }
+  .bio-name { font-size:12px; color:var(--text2); width:160px; flex-shrink:0; }
+  .bio-bar-wrap { flex:1; background:var(--surface2); border-radius:4px; height:8px; overflow:hidden; }
+  .bio-bar { height:100%; border-radius:4px; background:var(--gradient); transition:width 1s ease; }
+  .bio-val { font-size:12px; color:var(--text); font-weight:600; width:40px; text-align:right; flex-shrink:0; }
+  .bio-status { width:60px; text-align:right; flex-shrink:0; }
+  .badge { font-size:10px; padding:2px 8px; border-radius:20px; font-weight:600; }
+  .badge-normal { background:rgba(34,197,94,0.1); color:var(--green); }
+  .badge-watch { background:rgba(245,158,11,0.1); color:var(--yellow); }
+  .badge-alert { background:rgba(239,68,68,0.1); color:var(--red); }
+
+  /* VOICE ASSESSMENT */
+  .voice-task { background:var(--surface2); border:1px solid var(--border); border-radius:12px; padding:20px; margin-bottom:16px; }
+  .voice-task h3 { font-size:14px; font-weight:600; margin-bottom:6px; }
+  .voice-task p { font-size:13px; color:var(--text2); line-height:1.6; }
+  .waveform { height:60px; background:var(--surface3); border-radius:8px; margin:12px 0; display:flex; align-items:center; padding:0 12px; gap:2px; overflow:hidden; }
+  .wave-bar { width:3px; border-radius:2px; background:var(--accent); opacity:0.4; transition:height 0.1s; }
+  .recording-controls { display:flex; align-items:center; gap:12px; }
+  .rec-btn { width:48px; height:48px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:20px; cursor:pointer; border:none; transition:all 0.2s; }
+  .rec-start { background:rgba(239,68,68,0.15); border:2px solid var(--red); color:var(--red); }
+  .rec-start:hover, .rec-start.active { background:var(--red); color:white; animation:pulse 1s infinite; }
+  .rec-stop { background:rgba(148,163,184,0.1); border:2px solid var(--text3); color:var(--text3); }
+  .rec-timer { font-size:20px; font-weight:700; font-family:monospace; color:var(--text); }
+  @keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,0.4)} 50%{box-shadow:0 0 0 10px rgba(239,68,68,0)} }
+  .voice-metrics { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:16px; }
+  .vm-card { background:var(--surface3); border-radius:10px; padding:12px; text-align:center; }
+  .vm-val { font-size:20px; font-weight:700; color:var(--accent); }
+  .vm-lbl { font-size:11px; color:var(--text3); margin-top:4px; }
+
+  /* MOTOR MONITORING */
+  .motor-toggle { display:flex; align-items:center; justify-content:space-between; padding:16px; background:var(--surface2); border-radius:10px; margin-bottom:12px; }
+  .toggle-info h4 { font-size:14px; font-weight:600; }
+  .toggle-info p { font-size:12px; color:var(--text3); margin-top:2px; }
+  .toggle-switch { position:relative; width:48px; height:26px; cursor:pointer; }
+  .toggle-switch input { opacity:0; width:0; height:0; }
+  .toggle-slider { position:absolute; inset:0; background:var(--surface3); border-radius:13px; transition:0.3s; border:1px solid var(--border); }
+  .toggle-slider:before { content:''; position:absolute; width:20px; height:20px; left:2px; bottom:2px; background:var(--text3); border-radius:50%; transition:0.3s; }
+  .toggle-switch input:checked + .toggle-slider { background:rgba(59,130,246,0.3); border-color:var(--accent); }
+  .toggle-switch input:checked + .toggle-slider:before { transform:translateX(22px); background:var(--accent); }
+  .motor-live { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+  .motor-metric { background:var(--surface2); border-radius:10px; padding:14px; }
+  .mm-label { font-size:11px; color:var(--text3); margin-bottom:6px; }
+  .mm-value { font-size:22px; font-weight:700; color:var(--teal); }
+  .mm-unit { font-size:11px; color:var(--text3); }
+  .mm-bar { height:4px; background:var(--surface3); border-radius:2px; margin-top:8px; }
+  .mm-bar-fill { height:100%; border-radius:2px; background:var(--gradient2); transition:width 0.5s; }
+
+  /* TREND CHART */
+  .chart-container { position:relative; height:280px; }
+
+  /* CLINICIAN REPORT */
+  .report-section { background:var(--surface2); border-radius:10px; padding:16px; margin-bottom:12px; }
+  .report-section h4 { font-size:13px; font-weight:600; color:var(--text2); margin-bottom:10px; text-transform:uppercase; letter-spacing:0.5px; }
+  .report-row { display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid var(--border); font-size:13px; }
+  .report-row:last-child { border-bottom:none; }
+  .report-key { color:var(--text3); }
+  .report-val { color:var(--text); font-weight:600; }
+
+  /* ONBOARDING */
+  .onboard-steps { display:flex; gap:8px; margin-bottom:28px; }
+  .step-dot { width:8px; height:8px; border-radius:50%; background:var(--surface3); transition:all 0.3s; }
+  .step-dot.active { background:var(--accent); width:24px; border-radius:4px; }
+  .step-dot.done { background:var(--green); }
+  .consent-block { background:var(--surface2); border-radius:10px; padding:16px; margin:16px 0; max-height:180px; overflow-y:auto; font-size:12px; color:var(--text2); line-height:1.7; }
+  .consent-block h4 { color:var(--text); margin-bottom:8px; }
+  .checkbox-row { display:flex; align-items:flex-start; gap:10px; margin:10px 0; cursor:pointer; }
+  .checkbox-row input[type=checkbox] { margin-top:2px; accent-color:var(--accent); width:16px; height:16px; flex-shrink:0; }
+  .checkbox-row span { font-size:13px; color:var(--text2); }
+  .form-group { margin-bottom:16px; }
+  .form-label { font-size:12px; color:var(--text3); margin-bottom:6px; display:block; text-transform:uppercase; letter-spacing:0.5px; }
+  .form-input { width:100%; background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:10px 14px; color:var(--text); font-size:13px; outline:none; transition:border 0.2s; }
+  .form-input:focus { border-color:var(--accent); }
+  .form-select { width:100%; background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:10px 14px; color:var(--text); font-size:13px; outline:none; }
+  .risk-factor-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+  .rf-check { background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:10px 14px; display:flex; align-items:center; gap:8px; cursor:pointer; transition:all 0.2s; }
+  .rf-check:hover { border-color:var(--accent); }
+  .rf-check.selected { background:rgba(59,130,246,0.1); border-color:var(--accent); }
+  .rf-check span { font-size:13px; }
+
+  /* AI INSIGHTS */
+  .insight-card { background:var(--surface2); border-left:3px solid var(--accent); border-radius:0 10px 10px 0; padding:14px; margin-bottom:10px; }
+  .insight-card.warn { border-left-color:var(--yellow); }
+  .insight-card.alert { border-left-color:var(--red); }
+  .insight-title { font-size:13px; font-weight:600; margin-bottom:4px; }
+  .insight-body { font-size:12px; color:var(--text2); line-height:1.6; }
+
+  /* MODEL PERF TABLE */
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { text-align:left; padding:10px 12px; font-size:11px; color:var(--text3); text-transform:uppercase; letter-spacing:0.5px; border-bottom:1px solid var(--border); }
+  td { padding:10px 12px; border-bottom:1px solid rgba(30,58,95,0.5); }
+  tr:last-child td { border-bottom:none; }
+  tr:hover td { background:rgba(255,255,255,0.02); }
+  .td-best { color:var(--green); font-weight:700; }
+
+  /* NOTIFICATION DOT */
+  .notif { width:8px; height:8px; border-radius:50%; background:var(--red); display:inline-block; margin-left:4px; }
+
+  /* ANIMATION */
+  @keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+  .page.active { animation:fadeIn 0.3s ease; }
+  @keyframes countUp { from{opacity:0} to{opacity:1} }
+
+  /* PROGRESS RING */
+  .progress-ring { transform:rotate(-90deg); }
+
+  /* SCROLLABLE */
+  .scroll-area { max-height:320px; overflow-y:auto; }
+
+  /* EMPTY STATE */
+  .empty { text-align:center; padding:40px 20px; color:var(--text3); }
+  .empty .emoji { font-size:40px; margin-bottom:12px; }
+
+  /* PILL TABS */
+  .tab-row { display:flex; gap:8px; margin-bottom:20px; background:var(--surface2); padding:6px; border-radius:10px; }
+  .tab-pill { padding:7px 16px; border-radius:7px; font-size:13px; cursor:pointer; color:var(--text3); transition:all 0.2s; border:none; background:transparent; }
+  .tab-pill.active { background:var(--surface3); color:var(--text); font-weight:600; }
+
+  /* MEDIA */
+  @media(max-width:900px) { .grid-4{grid-template-columns:repeat(2,1fr);} .grid-3{grid-template-columns:1fr;} }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark">
+      <div class="logo-icon">🧠</div>
+      <div>
+        <div class="logo-text">NeuroTrace</div>
+        <div class="logo-sub">AI Neurological Monitor</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav-section">Main</div>
+  <div class="nav-item active" onclick="navigate('dashboard')"><span class="icon">📊</span> Dashboard</div>
+  <div class="nav-item" onclick="navigate('voice')"><span class="icon">🎙️</span> Voice Assessment <span class="nav-badge">New</span></div>
+  <div class="nav-item" onclick="navigate('motor')"><span class="icon">🏃</span> Motor Monitoring</div>
+  <div class="nav-item" onclick="navigate('trends')"><span class="icon">📈</span> NRI Trends</div>
+
+  <div class="nav-section">Clinical</div>
+  <div class="nav-item" onclick="navigate('report')"><span class="icon">📋</span> Clinician Report</div>
+  <div class="nav-item" onclick="navigate('insights')"><span class="icon">🔬</span> AI Insights</div>
+  <div class="nav-item" onclick="navigate('models')"><span class="icon">🤖</span> Model Benchmarks</div>
+
+  <div class="nav-section">Setup</div>
+  <div class="nav-item" onclick="navigate('onboarding')"><span class="icon">🚀</span> Onboarding</div>
+  <div class="nav-item" onclick="navigate('profile')"><span class="icon">👤</span> Risk Profile</div>
+
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="avatar">IP</div>
+      <div class="user-info">
+        <div class="name">Isha Palan</div>
+        <div class="role">Patient · ID #0798</div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN CONTENT -->
+<div class="main">
+
+  <!-- ═══════════════ DASHBOARD ═══════════════ -->
+  <div id="page-dashboard" class="page active">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">Neural Health Dashboard</div>
+        <div class="topbar-sub">Last updated: Today, 9:42 AM · Week 14 of monitoring</div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost" onclick="navigate('voice')">🎙️ Start Assessment</button>
+        <button class="btn btn-primary" onclick="navigate('report')">Export Report</button>
+      </div>
+    </div>
+    <div style="padding:28px;">
+
+      <div class="grid-4">
+        <div class="stat-card">
+          <div class="stat-label">Neurological Risk Index</div>
+          <div class="stat-value">34</div>
+          <div class="stat-sub">/ 100 composite score</div>
+          <span class="stat-trend trend-up">↓ 3 pts this month</span>
+        </div>
+        <div class="stat-card" style="--gradient:linear-gradient(135deg,#14b8a6,#3b82f6)">
+          <div class="stat-label">Voice Assessments</div>
+          <div class="stat-value">13</div>
+          <div class="stat-sub">completed of 14 scheduled</div>
+          <span class="stat-trend trend-up">✓ 93% adherence</span>
+        </div>
+        <div class="stat-card" style="--gradient:linear-gradient(135deg,#8b5cf6,#ec4899)">
+          <div class="stat-label">Motor Monitoring</div>
+          <div class="stat-value">Active</div>
+          <div class="stat-sub">24/7 passive sensing</div>
+          <span class="stat-trend trend-neutral">● Running 11 days</span>
+        </div>
+        <div class="stat-card" style="--gradient:linear-gradient(135deg,#f59e0b,#ef4444)">
+          <div class="stat-label">AI Confidence</div>
+          <div class="stat-value">91%</div>
+          <div class="stat-sub">model certainty</div>
+          <span class="stat-trend trend-up">↑ High confidence</span>
+        </div>
+      </div>
+
+      <div class="grid-2-1">
+        <!-- NRI TREND MINI -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">NRI Score — 12 Week Trend</span>
+            <span class="badge badge-normal">LOW RISK</span>
+          </div>
+          <div class="chart-container" style="height:220px;">
+            <canvas id="dashTrendChart"></canvas>
+          </div>
+        </div>
+
+        <!-- NRI GAUGE -->
+        <div class="card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;">
+          <div class="card-title" style="margin-bottom:16px;">Current NRI Score</div>
+          <div class="nri-container">
+            <div class="gauge-wrap">
+              <canvas id="gaugeChart"></canvas>
+              <div class="gauge-center">
+                <div class="gauge-score" style="background:linear-gradient(135deg,#22c55e,#14b8a6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">34</div>
+                <div class="gauge-label">/ 100</div>
+              </div>
+            </div>
+            <span class="risk-label risk-low">✓ LOW RISK</span>
+            <div style="font-size:12px;color:var(--text3);margin-top:8px;text-align:center;">Next assessment in <strong style="color:var(--text);">3 days</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VOICE BIOMARKERS -->
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Voice Biomarkers</span><span style="font-size:12px;color:var(--text3);">vs healthy baseline</span></div>
+          <div id="voiceBiomarkers"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Motor Biomarkers</span><span style="font-size:12px;color:var(--text3);">latest session</span></div>
+          <div id="motorBiomarkers"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════ VOICE ASSESSMENT ═══════════════ -->
+  <div id="page-voice" class="page">
+    <div class="topbar">
+      <div><div class="topbar-title">🎙️ Voice Assessment</div><div class="topbar-sub">Weekly structured speech recording · Cookie Theft Picture Task</div></div>
+      <div class="topbar-actions"><button class="btn btn-ghost" onclick="navigate('dashboard')">← Back</button></div>
+    </div>
+    <div style="padding:28px;">
+
+      <div class="grid-2">
+        <div>
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-header"><span class="card-title">Recording Task</span><span class="badge badge-normal">Week 15</span></div>
+            <div class="voice-task">
+              <h3>🖼️ Cookie Theft Picture Description</h3>
+              <p>Please describe everything you see happening in the picture below. Speak clearly and in complete sentences. Take as much time as you need — aim for at least 90 seconds.</p>
+              <div style="background:var(--surface3);border-radius:8px;padding:20px;margin:12px 0;text-align:center;border:2px dashed var(--border);">
+                <div style="font-size:40px;margin-bottom:8px;">🏠</div>
+                <div style="font-size:13px;color:var(--text3);">Cookie Theft Image Task<br><span style="font-size:11px;">A mother washes dishes while water overflows, children reach for cookies on a stool</span></div>
+              </div>
+              <div class="waveform" id="waveform">
+                <div id="waveBars"></div>
+              </div>
+              <div class="recording-controls">
+                <button class="rec-btn rec-start" id="recBtn" onclick="toggleRecording()">🎙️</button>
+                <div class="rec-timer" id="recTimer">00:00</div>
+                <span id="recStatus" style="font-size:13px;color:var(--text3);">Press to begin recording</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><span class="card-title">AI Analysis Progress</span></div>
+            <div id="analysisSteps">
+              <div class="step-item" style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);">
+                <div style="width:8px;height:8px;border-radius:50%;background:var(--green)"></div>
+                <span style="font-size:13px;">Audio capture & noise reduction</span>
+                <span style="margin-left:auto;font-size:11px;color:var(--green);">✓ Complete</span>
+              </div>
+              <div class="step-item" style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);">
+                <div style="width:8px;height:8px;border-radius:50%;background:var(--yellow)" id="step2dot"></div>
+                <span style="font-size:13px;">MFCC / Acoustic feature extraction</span>
+                <span style="margin-left:auto;font-size:11px;color:var(--yellow);" id="step2status">Waiting...</span>
+              </div>
+              <div class="step-item" style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);">
+                <div style="width:8px;height:8px;border-radius:50%;background:var(--text3)" id="step3dot"></div>
+                <span style="font-size:13px;">NLP / Semantic coherence analysis</span>
+                <span style="margin-left:auto;font-size:11px;color:var(--text3);" id="step3status">Waiting...</span>
+              </div>
+              <div class="step-item" style="display:flex;align-items:center;gap:10px;padding:8px 0;">
+                <div style="width:8px;height:8px;border-radius:50%;background:var(--text3)" id="step4dot"></div>
+                <span style="font-size:13px;">BERT transformer inference</span>
+                <span style="margin-left:auto;font-size:11px;color:var(--text3);" id="step4status">Waiting...</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-header"><span class="card-title">Real-time Voice Metrics</span></div>
+            <div class="voice-metrics">
+              <div class="vm-card"><div class="vm-val" id="vm1">--</div><div class="vm-lbl">Speech Rate (wpm)</div></div>
+              <div class="vm-card"><div class="vm-val" id="vm2">--</div><div class="vm-lbl">Pause Duration (s)</div></div>
+              <div class="vm-card"><div class="vm-val" id="vm3">--</div><div class="vm-lbl">Lexical Diversity</div></div>
+              <div class="vm-card"><div class="vm-val" id="vm4">--</div><div class="vm-lbl">Pitch Variability (Hz)</div></div>
+              <div class="vm-card"><div class="vm-val" id="vm5">--</div><div class="vm-lbl">Semantic Coherence</div></div>
+              <div class="vm-card"><div class="vm-val" id="vm6">--</div><div class="vm-lbl">Filler Words %</div></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><span class="card-title">Past Assessments</span></div>
+            <div id="pastAssessments" class="scroll-area">
+              <!-- Filled by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ MOTOR MONITORING ═══════════════ -->
+  <div id="page-motor" class="page">
+    <div class="topbar">
+      <div><div class="topbar-title">🏃 Motor Monitoring</div><div class="topbar-sub">Passive accelerometer, gait & touchscreen analysis</div></div>
+    </div>
+    <div style="padding:28px;">
+
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header"><span class="card-title">Monitoring Modules</span></div>
+        <div class="motor-toggle">
+          <div class="toggle-info"><h4>⚡ Gait Analysis</h4><p>Background stride & step detection via accelerometer</p></div>
+          <label class="toggle-switch"><input type="checkbox" checked onchange="updateMotorStatus()"><div class="toggle-slider"></div></label>
+        </div>
+        <div class="motor-toggle">
+          <div class="toggle-info"><h4>👆 Tapping Speed Test</h4><p>Rhythmic finger tapping task — 30 seconds</p></div>
+          <label class="toggle-switch"><input type="checkbox" checked onchange="updateMotorStatus()"><div class="toggle-slider"></div></label>
+        </div>
+        <div class="motor-toggle">
+          <div class="toggle-info"><h4>📱 Touchscreen Dynamics</h4><p>Scroll hesitation & reaction time monitoring</p></div>
+          <label class="toggle-switch"><input type="checkbox" checked onchange="updateMotorStatus()"><div class="toggle-slider"></div></label>
+        </div>
+        <div class="motor-toggle" style="border-bottom:none;">
+          <div class="toggle-info"><h4>⚖️ Balance & Tremor</h4><p>Gyroscope-based postural stability tracking</p></div>
+          <label class="toggle-switch"><input type="checkbox" onchange="updateMotorStatus()"><div class="toggle-slider"></div></label>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Live Motor Metrics</span><span class="badge badge-normal" id="motorStatusBadge">● ACTIVE</span></div>
+          <div class="motor-live">
+            <div class="motor-metric">
+              <div class="mm-label">Stride Length Variability</div>
+              <div><span class="mm-value" id="mLive1">0.09</span> <span class="mm-unit">CV</span></div>
+              <div class="mm-bar"><div class="mm-bar-fill" id="mBar1" style="width:45%"></div></div>
+            </div>
+            <div class="motor-metric">
+              <div class="mm-label">Tapping Interval SD</div>
+              <div><span class="mm-value" id="mLive2">31.2</span> <span class="mm-unit">ms</span></div>
+              <div class="mm-bar"><div class="mm-bar-fill" id="mBar2" style="width:38%"></div></div>
+            </div>
+            <div class="motor-metric">
+              <div class="mm-label">Gait Asymmetry Index</div>
+              <div><span class="mm-value" id="mLive3">0.05</span> <span class="mm-unit">GAI</span></div>
+              <div class="mm-bar"><div class="mm-bar-fill" id="mBar3" style="width:25%"></div></div>
+            </div>
+            <div class="motor-metric">
+              <div class="mm-label">Touchscreen Reaction</div>
+              <div><span class="mm-value" id="mLive4">328</span> <span class="mm-unit">ms</span></div>
+              <div class="mm-bar"><div class="mm-bar-fill" id="mBar4" style="width:35%"></div></div>
+            </div>
+            <div class="motor-metric">
+              <div class="mm-label">Scroll Hesitations</div>
+              <div><span class="mm-value" id="mLive5">1.4</span> <span class="mm-unit">/min</span></div>
+              <div class="mm-bar"><div class="mm-bar-fill" id="mBar5" style="width:18%"></div></div>
+            </div>
+            <div class="motor-metric">
+              <div class="mm-label">Motor AUC Contribution</div>
+              <div><span class="mm-value" id="mLive6">0.81</span> <span class="mm-unit">AUC</span></div>
+              <div class="mm-bar"><div class="mm-bar-fill" id="mBar6" style="width:81%"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">Tapping Speed Test</span></div>
+          <div style="text-align:center;padding:20px 0;">
+            <div id="tapArea" style="width:120px;height:120px;border-radius:50%;background:rgba(59,130,246,0.1);border:3px solid var(--accent);margin:0 auto;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:40px;transition:all 0.1s;user-select:none;" onclick="tapTest()">👆</div>
+            <div style="margin-top:16px;font-size:13px;color:var(--text2);">Tap as fast as you can for <strong>10 seconds</strong></div>
+            <div style="margin-top:12px;">
+              <span style="font-size:32px;font-weight:800;color:var(--accent);" id="tapCount">0</span>
+              <span style="font-size:14px;color:var(--text3);"> taps</span>
+            </div>
+            <div style="margin-top:4px;font-size:14px;color:var(--text3);" id="tapTimer">Press Start to begin</div>
+            <div style="margin-top:12px;display:flex;gap:8px;justify-content:center;">
+              <button class="btn btn-primary" onclick="startTapTest()">▶ Start Test</button>
+              <button class="btn btn-ghost" onclick="resetTapTest()">↺ Reset</button>
+            </div>
+          </div>
+          <div style="margin-top:16px;background:var(--surface2);border-radius:10px;padding:12px;">
+            <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">Result Interpretation</div>
+            <div style="font-size:13px;color:var(--text2);" id="tapResult">Complete the test above to see your result.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:4px;">
+        <div class="card-header"><span class="card-title">Motor Biomarker Trend — 12 Weeks</span></div>
+        <div class="chart-container"><canvas id="motorTrendChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ NRI TRENDS ═══════════════ -->
+  <div id="page-trends" class="page">
+    <div class="topbar">
+      <div><div class="topbar-title">📈 NRI Longitudinal Trends</div><div class="topbar-sub">12-month Neurological Risk Index trajectory</div></div>
+    </div>
+    <div style="padding:28px;">
+
+      <div class="tab-row">
+        <button class="tab-pill active" onclick="switchTab(this,'3m')">3 Months</button>
+        <button class="tab-pill" onclick="switchTab(this,'6m')">6 Months</button>
+        <button class="tab-pill" onclick="switchTab(this,'12m')">12 Months</button>
+      </div>
+
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header"><span class="card-title">NRI Score Over Time</span><span style="font-size:12px;color:var(--green);">Improving trend ↓</span></div>
+        <div class="chart-container" style="height:300px;"><canvas id="fullTrendChart"></canvas></div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-title" style="margin-bottom:12px;">Voice NRI Component</div>
+          <div class="chart-container" style="height:160px;"><canvas id="voiceTrendMini"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title" style="margin-bottom:12px;">Motor NRI Component</div>
+          <div class="chart-container" style="height:160px;"><canvas id="motorTrendMini"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title" style="margin-bottom:12px;">Composite Score</div>
+          <div class="chart-container" style="height:160px;"><canvas id="compositeMini"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">Change Point Annotations</span></div>
+        <div id="changePoints">
+          <div class="insight-card">
+            <div class="insight-title">📅 Week 3 — Baseline Established</div>
+            <div class="insight-body">Initial NRI score of 41 recorded. Voice assessment shows slightly elevated pause duration (0.71s). Motor metrics within normal range. Monitoring commenced.</div>
+          </div>
+          <div class="insight-card">
+            <div class="insight-title">📅 Week 7 — Positive Change Detected</div>
+            <div class="insight-body">NRI dropped to 38 following 4 consecutive improving assessments. Speech rate improved from 108 to 121 wpm. Likely attributable to practice effect and reduced assessment anxiety.</div>
+          </div>
+          <div class="insight-card">
+            <div class="insight-title">📅 Week 12 — Sustained Improvement</div>
+            <div class="insight-body">NRI now at 34. Semantic coherence score improved to 0.74. Tapping variability stable at 31ms. Clinician review recommended at Week 16. No escalation required at this time.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ CLINICIAN REPORT ═══════════════ -->
+  <div id="page-report" class="page">
+    <div class="topbar">
+      <div><div class="topbar-title">📋 Clinician Report</div><div class="topbar-sub">FHIR-compliant longitudinal patient summary</div></div>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost" onclick="printReport()">🖨️ Print</button>
+        <button class="btn btn-primary" onclick="exportReport()">⬇️ Export PDF</button>
+      </div>
+    </div>
+    <div style="padding:28px;">
+
+      <div class="grid-2">
+        <div>
+          <div class="report-section">
+            <h4>Patient Information</h4>
+            <div class="report-row"><span class="report-key">Full Name</span><span class="report-val">Isha Palan</span></div>
+            <div class="report-row"><span class="report-key">Patient ID</span><span class="report-val">#NT-0798</span></div>
+            <div class="report-row"><span class="report-key">Date of Birth</span><span class="report-val">1968-04-12 (Age 57)</span></div>
+            <div class="report-row"><span class="report-key">Monitoring Start</span><span class="report-val">2025-12-01</span></div>
+            <div class="report-row"><span class="report-key">Report Generated</span><span class="report-val">2026-03-16</span></div>
+            <div class="report-row"><span class="report-key">Assessments Completed</span><span class="report-val">13 / 14</span></div>
+          </div>
+
+          <div class="report-section">
+            <h4>Neurological Risk Summary</h4>
+            <div class="report-row"><span class="report-key">Current NRI Score</span><span class="report-val td-best">34 / 100 (Low Risk)</span></div>
+            <div class="report-row"><span class="report-key">Baseline NRI (Week 1)</span><span class="report-val">41</span></div>
+            <div class="report-row"><span class="report-key">NRI Trend</span><span class="report-val" style="color:var(--green);">↓ Improving (−7 pts)</span></div>
+            <div class="report-row"><span class="report-key">AI Model Confidence</span><span class="report-val">91.3%</span></div>
+            <div class="report-row"><span class="report-key">Model Used</span><span class="report-val">Multimodal BERT + LSTM</span></div>
+            <div class="report-row"><span class="report-key">AUC-ROC (Model)</span><span class="report-val">0.96</span></div>
+          </div>
+
+          <div class="report-section">
+            <h4>Clinical Recommendation</h4>
+            <div style="background:rgba(34,197,94,0.05);border-radius:8px;padding:12px;border:1px solid rgba(34,197,94,0.2);">
+              <div style="font-size:13px;color:var(--green);font-weight:600;margin-bottom:6px;">✓ No Immediate Clinical Escalation Required</div>
+              <div style="font-size:12px;color:var(--text2);line-height:1.7;">NRI score of 34 falls below the 50-point threshold for clinical referral. Continue monitoring. Recommend next neurologist review at Week 26 if NRI remains below 45. If NRI exceeds 50 at any assessment, auto-referral to neurology will be triggered.</div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="report-section">
+            <h4>Voice Biomarker Summary (Latest Assessment)</h4>
+            <div class="report-row"><span class="report-key">Speech Rate</span><span class="report-val">121 wpm <span class="badge badge-normal">Normal</span></span></div>
+            <div class="report-row"><span class="report-key">Pause Duration</span><span class="report-val">0.54s <span class="badge badge-watch">Watch</span></span></div>
+            <div class="report-row"><span class="report-key">Lexical Diversity (TTR)</span><span class="report-val">0.68 <span class="badge badge-normal">Normal</span></span></div>
+            <div class="report-row"><span class="report-key">Pitch Variability</span><span class="report-val">34.1 Hz <span class="badge badge-normal">Normal</span></span></div>
+            <div class="report-row"><span class="report-key">Semantic Coherence</span><span class="report-val">0.74 <span class="badge badge-normal">Normal</span></span></div>
+            <div class="report-row"><span class="report-key">Filler Word Rate</span><span class="report-val">3.2% <span class="badge badge-normal">Normal</span></span></div>
+          </div>
+
+          <div class="report-section">
+            <h4>Motor Biomarker Summary (Latest Session)</h4>
+            <div class="report-row"><span class="report-key">Stride Length CV</span><span class="report-val">0.09 <span class="badge badge-normal">Normal</span></span></div>
+            <div class="report-row"><span class="report-key">Tapping Interval SD</span><span class="report-val">31.2 ms <span class="badge badge-normal">Normal</span></span></div>
+            <div class="report-row"><span class="report-key">Gait Asymmetry Index</span><span class="report-val">0.05 <span class="badge badge-normal">Normal</span></span></div>
+            <div class="report-row"><span class="report-key">Reaction Time</span><span class="report-val">328 ms <span class="badge badge-normal">Normal</span></span></div>
+            <div class="report-row"><span class="report-key">Scroll Hesitations</span><span class="report-val">1.4/min <span class="badge badge-normal">Normal</span></span></div>
+          </div>
+
+          <div class="report-section">
+            <h4>Risk Factors on Record</h4>
+            <div class="report-row"><span class="report-key">Family History of AD</span><span class="report-val" style="color:var(--yellow);">Yes (maternal)</span></div>
+            <div class="report-row"><span class="report-key">APOE ε4 Status</span><span class="report-val">Unknown</span></div>
+            <div class="report-row"><span class="report-key">Subjective Memory Complaints</span><span class="report-val" style="color:var(--yellow);">Mild</span></div>
+            <div class="report-row"><span class="report-key">Cardiovascular Risk</span><span class="report-val">Low</span></div>
+            <div class="report-row"><span class="report-key">Education Level</span><span class="report-val">Postgraduate</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="exportMsg" style="display:none;background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);border-radius:10px;padding:14px;margin-top:12px;color:var(--green);font-size:13px;">
+        ✓ Report exported successfully! In production, this would generate a FHIR-compliant PDF for EMR upload.
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ AI INSIGHTS ═══════════════ -->
+  <div id="page-insights" class="page">
+    <div class="topbar">
+      <div><div class="topbar-title">🔬 AI Insights</div><div class="topbar-sub">Automated pattern detection and clinical alerts</div></div>
+    </div>
+    <div style="padding:28px;">
+
+      <div class="grid-2">
+        <div>
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-header"><span class="card-title">Feature Importance Analysis</span></div>
+            <div class="chart-container" style="height:260px;"><canvas id="featureImportanceChart"></canvas></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><span class="card-title">Model Performance vs. Clinical Tools</span></div>
+            <div class="chart-container" style="height:200px;"><canvas id="modelCompareChart"></canvas></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">AI-Generated Insights</span><span class="badge badge-normal">3 active</span></div>
+            <div class="insight-card">
+              <div class="insight-title">✅ Voice Improving — Semantic Coherence Rising</div>
+              <div class="insight-body">Your semantic coherence score has improved from 0.62 to 0.74 over the past 6 weeks, suggesting strengthened verbal reasoning and working memory capacity. This is a positive neurological indicator.</div>
+            </div>
+            <div class="insight-card warn">
+              <div class="insight-title">⚠️ Pause Duration — Mild Elevation Noted</div>
+              <div class="insight-body">Inter-word pause duration (0.54s) remains slightly above the healthy baseline (0.38s). This pattern warrants continued monitoring. Not clinically significant at this level but tracked as an early sensitivity indicator.</div>
+            </div>
+            <div class="insight-card">
+              <div class="insight-title">📊 Motor Metrics — Within Healthy Range</div>
+              <div class="insight-body">All five motor biomarkers fall within the healthy control reference range from the mPower and TASMC datasets. Tapping variability (31.2ms) is particularly strong — significantly below the 62ms threshold for MCI classification.</div>
+            </div>
+            <div class="insight-card">
+              <div class="insight-title">🎯 NRI Projection — 3-Month Forecast</div>
+              <div class="insight-body">Based on current trajectory, NRI is projected to reach 28–31 by Week 26. This would place the score firmly in the "Low Risk — No Action Required" category. Continue current monitoring cadence.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">Biomarker Correlation Matrix</span><span style="font-size:12px;color:var(--text3);">Pearson r values between key features</span></div>
+        <div class="chart-container" style="height:250px;"><canvas id="correlationChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ MODEL BENCHMARKS ═══════════════ -->
+  <div id="page-models" class="page">
+    <div class="topbar">
+      <div><div class="topbar-title">🤖 AI Model Benchmarks</div><div class="topbar-sub">Comparative performance analysis across architectures</div></div>
+    </div>
+    <div style="padding:28px;">
+
+      <div class="grid-4" style="margin-bottom:20px;">
+        <div class="stat-card"><div class="stat-label">Best AUC-ROC</div><div class="stat-value">0.96</div><div class="stat-sub">Ensemble BERT + Motor</div></div>
+        <div class="stat-card" style="--gradient:linear-gradient(135deg,#14b8a6,#3b82f6)"><div class="stat-label">Best Sensitivity</div><div class="stat-value">94%</div><div class="stat-sub">Multimodal Ensemble</div></div>
+        <div class="stat-card" style="--gradient:linear-gradient(135deg,#8b5cf6,#ec4899)"><div class="stat-label">Best Specificity</div><div class="stat-value">97%</div><div class="stat-sub">Multimodal Ensemble</div></div>
+        <div class="stat-card" style="--gradient:linear-gradient(135deg,#f59e0b,#ef4444)"><div class="stat-label">Best F1-Score</div><div class="stat-value">0.95</div><div class="stat-sub">Multimodal Ensemble</div></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Model Benchmark Results</span></div>
+          <table>
+            <thead>
+              <tr><th>Model</th><th>Modality</th><th>AUC</th><th>Sens.</th><th>Spec.</th><th>F1</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Random Forest</td><td><span class="badge badge-watch">Motor</span></td><td>0.78</td><td>74%</td><td>82%</td><td>0.76</td></tr>
+              <tr><td>LSTM-RNN</td><td><span class="badge" style="background:rgba(99,102,241,0.1);color:var(--accent2);">Voice</span></td><td>0.86</td><td>84%</td><td>88%</td><td>0.85</td></tr>
+              <tr><td>BERT Transformer</td><td><span class="badge" style="background:rgba(99,102,241,0.1);color:var(--accent2);">Voice NLP</span></td><td>0.91</td><td>89%</td><td>93%</td><td>0.90</td></tr>
+              <tr><td>Multimodal LSTM</td><td><span class="badge badge-normal">Multimodal</span></td><td>0.94</td><td>92%</td><td>95%</td><td>0.93</td></tr>
+              <tr><td style="font-weight:700;">Ensemble (BERT+Motor)</td><td><span class="badge badge-normal">Multimodal</span></td><td class="td-best">0.96</td><td class="td-best">94%</td><td class="td-best">97%</td><td class="td-best">0.95</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">AUC Comparison Chart</span></div>
+          <div class="chart-container" style="height:220px;"><canvas id="aucCompareChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:4px;">
+        <div class="card-header"><span class="card-title">ROC Curves — All Models</span></div>
+        <div class="chart-container" style="height:280px;"><canvas id="rocChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ ONBOARDING ═══════════════ -->
+  <div id="page-onboarding" class="page">
+    <div class="topbar">
+      <div><div class="topbar-title">🚀 Onboarding</div><div class="topbar-sub">Set up your NeuroTrace monitoring profile</div></div>
+    </div>
+    <div style="padding:28px;max-width:700px;">
+
+      <div class="onboard-steps" id="onboardSteps">
+        <div class="step-dot done"></div>
+        <div class="step-dot done"></div>
+        <div class="step-dot active"></div>
+        <div class="step-dot"></div>
+        <div class="step-dot"></div>
+      </div>
+
+      <div id="onboardStep1" style="display:none;">
+        <div class="card" style="margin-bottom:16px;">
+          <h2 style="font-size:20px;font-weight:800;margin-bottom:8px;">Welcome to NeuroTrace</h2>
+          <p style="font-size:13px;color:var(--text2);line-height:1.7;">NeuroTrace uses AI-powered voice and motor analysis to monitor early neurological changes. The platform passively collects data through your smartphone and generates a weekly Neurological Risk Index (NRI) score.</p>
+          <div style="margin-top:16px;display:flex;gap:10px;">
+            <button class="btn btn-primary" onclick="nextStep(2)">Get Started →</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="onboardStep2">
+        <div class="card" style="margin-bottom:16px;">
+          <h2 style="font-size:18px;font-weight:700;margin-bottom:12px;">📋 Informed Consent</h2>
+          <div class="consent-block">
+            <h4>Data Collection & Privacy Notice</h4>
+            <p>NeuroTrace collects audio recordings (2 minutes/week) and passive smartphone sensor data (accelerometer, gyroscope, touchscreen) for the purpose of neurological risk assessment using AI models.</p>
+            <br><p><strong>What we collect:</strong> Voice recordings, gait patterns, tapping speed, touchscreen interaction metrics, and user-provided health information.</p>
+            <br><p><strong>How it's used:</strong> Data is processed by our BERT + LSTM multimodal AI pipeline to generate your personalised Neurological Risk Index (NRI). Anonymised data may contribute to research with your explicit opt-in consent.</p>
+            <br><p><strong>Your rights:</strong> You may withdraw consent, request data deletion, or export your data at any time. All data is encrypted (AES-256 at rest, TLS 1.3 in transit) and stored on HIPAA/GDPR compliant AWS infrastructure.</p>
+            <br><p><strong>Clinical disclaimer:</strong> NeuroTrace is a monitoring tool and does not constitute medical diagnosis. Always consult a qualified neurologist for clinical decisions.</p>
+          </div>
+          <div class="checkbox-row"><input type="checkbox" id="c1"><span>I consent to voice and motor data collection for neurological monitoring</span></div>
+          <div class="checkbox-row"><input type="checkbox" id="c2"><span>I understand this is a monitoring tool and not a clinical diagnosis</span></div>
+          <div class="checkbox-row"><input type="checkbox" id="c3"><span>I agree to the Privacy Policy and Terms of Service</span></div>
+          <div style="margin-top:16px;display:flex;gap:10px;">
+            <button class="btn btn-primary" onclick="nextStep(3)" id="consentBtn">Continue →</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="onboardStep3" style="display:none;">
+        <div class="card" style="margin-bottom:16px;">
+          <h2 style="font-size:18px;font-weight:700;margin-bottom:16px;">👤 Personal Information</h2>
+          <div class="grid-2">
+            <div class="form-group"><label class="form-label">Full Name</label><input class="form-input" type="text" value="Isha Palan"></div>
+            <div class="form-group"><label class="form-label">Date of Birth</label><input class="form-input" type="date" value="1968-04-12"></div>
+            <div class="form-group"><label class="form-label">Gender</label><select class="form-select"><option>Female</option><option>Male</option><option>Non-binary</option></select></div>
+            <div class="form-group"><label class="form-label">Education Level</label><select class="form-select"><option>Postgraduate</option><option>Graduate</option><option>Secondary</option></select></div>
+            <div class="form-group"><label class="form-label">Primary Language</label><select class="form-select"><option>English</option><option>Hindi</option><option>Gujarati</option></select></div>
+            <div class="form-group"><label class="form-label">Neurologist / Physician</label><input class="form-input" type="text" placeholder="Dr. Name (optional)"></div>
+          </div>
+          <div style="display:flex;gap:10px;">
+            <button class="btn btn-ghost" onclick="nextStep(2)">← Back</button>
+            <button class="btn btn-primary" onclick="nextStep(4)">Continue →</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="onboardStep4" style="display:none;">
+        <div class="card" style="margin-bottom:16px;">
+          <h2 style="font-size:18px;font-weight:700;margin-bottom:12px;">⚕️ Risk Factor Profile</h2>
+          <p style="font-size:13px;color:var(--text2);margin-bottom:16px;">Select all that apply to you. This improves personalisation of your NRI score.</p>
+          <div class="risk-factor-grid" id="rfGrid">
+            <div class="rf-check selected" onclick="this.classList.toggle('selected')"><span>👨‍👩‍👧 Family history of AD</span></div>
+            <div class="rf-check" onclick="this.classList.toggle('selected')"><span>🧬 APOE ε4 carrier</span></div>
+            <div class="rf-check selected" onclick="this.classList.toggle('selected')"><span>🧠 Subjective memory concerns</span></div>
+            <div class="rf-check" onclick="this.classList.toggle('selected')"><span>❤️ Hypertension</span></div>
+            <div class="rf-check" onclick="this.classList.toggle('selected')"><span>🩸 Diabetes (Type 2)</span></div>
+            <div class="rf-check" onclick="this.classList.toggle('selected')"><span>😴 Sleep disorders</span></div>
+            <div class="rf-check" onclick="this.classList.toggle('selected')"><span>🚬 Current/past smoker</span></div>
+            <div class="rf-check" onclick="this.classList.toggle('selected')"><span>🏃 Low physical activity</span></div>
+          </div>
+          <div style="margin-top:20px;display:flex;gap:10px;">
+            <button class="btn btn-ghost" onclick="nextStep(3)">← Back</button>
+            <button class="btn btn-primary" onclick="nextStep(5)">Continue →</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="onboardStep5" style="display:none;">
+        <div class="card" style="text-align:center;padding:40px 20px;">
+          <div style="font-size:60px;margin-bottom:16px;">🎉</div>
+          <h2 style="font-size:22px;font-weight:800;margin-bottom:10px;">You're all set!</h2>
+          <p style="font-size:14px;color:var(--text2);max-width:400px;margin:0 auto 24px;line-height:1.7;">NeuroTrace is now configured. Your first voice assessment is ready. Complete it to establish your neurological baseline.</p>
+          <div style="display:flex;gap:10px;justify-content:center;">
+            <button class="btn btn-primary" onclick="navigate('voice')">🎙️ Start First Assessment</button>
+            <button class="btn btn-ghost" onclick="navigate('dashboard')">Go to Dashboard</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ RISK PROFILE ═══════════════ -->
+  <div id="page-profile" class="page">
+    <div class="topbar">
+      <div><div class="topbar-title">👤 Risk Profile & Lifestyle</div><div class="topbar-sub">Personal health context for personalised NRI scoring</div></div>
+    </div>
+    <div style="padding:28px;max-width:800px;">
+      <div class="grid-2">
+        <div class="card" style="margin-bottom:16px;">
+          <div class="card-header"><span class="card-title">Personal Details</span></div>
+          <div class="form-group"><label class="form-label">Full Name</label><input class="form-input" value="Isha Palan"></div>
+          <div class="form-group"><label class="form-label">Age</label><input class="form-input" value="57" type="number"></div>
+          <div class="form-group"><label class="form-label">Education</label><select class="form-select"><option selected>Postgraduate (MBA)</option><option>Graduate</option><option>Secondary</option></select></div>
+          <div class="form-group"><label class="form-label">Primary Language</label><select class="form-select"><option>English</option><option>Hindi</option><option selected>English + Hindi</option></select></div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <div class="card-header"><span class="card-title">Lifestyle Factors</span></div>
+          <div class="form-group"><label class="form-label">Exercise (hrs/week)</label><input class="form-input" type="range" min="0" max="20" value="5" oninput="this.nextElementSibling.textContent=this.value+' hrs/week'"><span style="font-size:13px;color:var(--accent);">5 hrs/week</span></div>
+          <div class="form-group"><label class="form-label">Sleep (hrs/night)</label><input class="form-input" type="range" min="4" max="10" value="7" oninput="this.nextElementSibling.textContent=this.value+' hrs/night'"><span style="font-size:13px;color:var(--accent);">7 hrs/night</span></div>
+          <div class="form-group"><label class="form-label">Social Engagement</label><select class="form-select"><option>High (daily interaction)</option><option selected>Moderate</option><option>Low</option></select></div>
+          <div class="form-group"><label class="form-label">Cognitive Activities</label><select class="form-select"><option selected>Reading, puzzles, learning</option><option>Occasional</option><option>Minimal</option></select></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">Risk Factors</span></div>
+        <div class="risk-factor-grid">
+          <div class="rf-check selected" onclick="this.classList.toggle('selected')"><span>👨‍👩‍👧 Family history of AD</span></div>
+          <div class="rf-check" onclick="this.classList.toggle('selected')"><span>🧬 APOE ε4 carrier</span></div>
+          <div class="rf-check selected" onclick="this.classList.toggle('selected')"><span>🧠 Subjective memory concerns</span></div>
+          <div class="rf-check" onclick="this.classList.toggle('selected')"><span>❤️ Hypertension</span></div>
+          <div class="rf-check" onclick="this.classList.toggle('selected')"><span>🩸 Diabetes (Type 2)</span></div>
+          <div class="rf-check" onclick="this.classList.toggle('selected')"><span>😴 Sleep disorders</span></div>
+          <div class="rf-check" onclick="this.classList.toggle('selected')"><span>🚬 Smoking history</span></div>
+          <div class="rf-check" onclick="this.classList.toggle('selected')"><span>🏃 Low physical activity</span></div>
+        </div>
+        <div style="margin-top:16px;">
+          <button class="btn btn-primary" onclick="showSaveMsg()">💾 Save Profile</button>
+          <span id="saveMsg" style="display:none;color:var(--green);font-size:13px;margin-left:12px;">✓ Profile saved successfully</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<script>
+// ═══════════ NAVIGATION ═══════════
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  const items = document.querySelectorAll('.nav-item');
+  items.forEach(i => { if(i.getAttribute('onclick')?.includes("'"+page+"'")) i.classList.add('active'); });
+  // Update topbar page info if needed
+}
+
+// ═══════════ CHARTS INIT ═══════════
+const WEEKS = ['W1','W2','W3','W4','W5','W6','W7','W8','W9','W10','W11','W12','W13','W14'];
+const NRI_DATA = [41,40,39,40,38,37,36,38,36,35,34,35,34,34];
+const VOICE_COMP = [42,41,40,41,39,37,36,38,35,34,33,34,33,33];
+const MOTOR_COMP = [39,38,38,38,37,37,36,37,36,35,35,35,35,34];
+const chartDefaults = {
+  borderWidth:2, pointRadius:3, pointHoverRadius:5, tension:0.4, fill:true
+};
+const C = (id) => document.getElementById(id);
+
+function mkLineChart(id, labels, datasets, opts={}) {
+  const ctx = C(id);
+  if(!ctx) return;
+  return new Chart(ctx, {
+    type:'line',
+    data:{ labels, datasets },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ display: opts.legend||false, labels:{ color:'#94a3b8', font:{size:11} } }, tooltip:{ backgroundColor:'#1a2235', titleColor:'#f1f5f9', bodyColor:'#94a3b8', borderColor:'#1e3a5f', borderWidth:1 } },
+      scales:{
+        x:{ grid:{color:'rgba(30,58,95,0.4)'}, ticks:{color:'#64748b',font:{size:10}} },
+        y:{ grid:{color:'rgba(30,58,95,0.4)'}, ticks:{color:'#64748b',font:{size:10}}, min:opts.ymin||undefined, max:opts.ymax||undefined }
+      }
+    }
+  });
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  // DASHBOARD TREND
+  mkLineChart('dashTrendChart', WEEKS, [{
+    label:'NRI Score', data:NRI_DATA,
+    borderColor:'#3b82f6', backgroundColor:'rgba(59,130,246,0.08)', ...chartDefaults,
+    pointBackgroundColor:'#3b82f6'
+  }], {ymin:20, ymax:55});
+
+  // GAUGE CHART
+  new Chart(C('gaugeChart'), {
+    type:'doughnut',
+    data:{ datasets:[{ data:[34,66], backgroundColor:['#22c55e','rgba(30,58,95,0.4)'], borderWidth:0, circumference:270, rotation:225 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false}, tooltip:{enabled:false} }, cutout:'75%' }
+  });
+
+  // VOICE BIOMARKERS
+  const vb = [
+    {name:'Speech Rate (wpm)', val:121, max:160, pct:76, ref:142, status:'normal'},
+    {name:'Pause Duration (s)', val:0.54, max:1.2, pct:45, ref:0.38, status:'watch'},
+    {name:'Lexical Diversity', val:0.68, max:1, pct:68, ref:0.72, status:'normal'},
+    {name:'Pitch Variability (Hz)', val:34.1, max:50, pct:68, ref:38.2, status:'normal'},
+    {name:'Semantic Coherence', val:0.74, max:1, pct:74, ref:0.81, status:'normal'},
+  ];
+  const vbEl = document.getElementById('voiceBiomarkers');
+  vb.forEach(b => {
+    vbEl.innerHTML += `<div class="biomarker-row"><span class="bio-name">${b.name}</span><div class="bio-bar-wrap"><div class="bio-bar" style="width:${b.pct}%"></div></div><span class="bio-val">${b.val}</span><span class="bio-status"><span class="badge badge-${b.status==='normal'?'normal':'watch'}">${b.status==='normal'?'OK':'Watch'}</span></span></div>`;
+  });
+
+  const mb = [
+    {name:'Stride Length CV', val:'0.09', pct:45, status:'normal'},
+    {name:'Tapping Interval SD', val:'31ms', pct:38, status:'normal'},
+    {name:'Gait Asymmetry Index', val:'0.05', pct:25, status:'normal'},
+    {name:'Touchscreen RT', val:'328ms', pct:35, status:'normal'},
+    {name:'Scroll Hesitations/min', val:'1.4', pct:18, status:'normal'},
+  ];
+  const mbEl = document.getElementById('motorBiomarkers');
+  mb.forEach(b => {
+    mbEl.innerHTML += `<div class="biomarker-row"><span class="bio-name">${b.name}</span><div class="bio-bar-wrap"><div class="bio-bar" style="width:${b.pct}%;background:linear-gradient(135deg,#14b8a6,#3b82f6)"></div></div><span class="bio-val">${b.val}</span><span class="bio-status"><span class="badge badge-normal">OK</span></span></div>`;
+  });
+
+  // PAST ASSESSMENTS
+  const pas = [
+    {wk:'Week 14', date:'Mar 9', nri:34, dur:'2:12'},{wk:'Week 13', date:'Mar 2', nri:34, dur:'2:05'},{wk:'Week 12', date:'Feb 23', nri:35, dur:'1:58'},{wk:'Week 11', date:'Feb 16', nri:35, dur:'2:22'},{wk:'Week 10', date:'Feb 9', nri:34, dur:'2:08'}
+  ];
+  const paEl = document.getElementById('pastAssessments');
+  pas.forEach(p => {
+    paEl.innerHTML += `<div class="biomarker-row"><span style="font-size:13px;font-weight:600;">${p.wk}</span><span style="font-size:12px;color:var(--text3);">${p.date}</span><span style="margin-left:auto;font-size:13px;color:var(--accent);">NRI: ${p.nri}</span><span style="font-size:11px;color:var(--text3);margin-left:8px;">⏱ ${p.dur}</span></div>`;
+  });
+
+  // FULL TREND CHART
+  mkLineChart('fullTrendChart', WEEKS, [
+    { label:'NRI Score', data:NRI_DATA, borderColor:'#3b82f6', backgroundColor:'rgba(59,130,246,0.08)', ...chartDefaults, pointBackgroundColor:'#3b82f6' },
+    { label:'Risk Threshold (50)', data:Array(14).fill(50), borderColor:'rgba(239,68,68,0.5)', backgroundColor:'transparent', borderDash:[6,3], pointRadius:0, fill:false }
+  ], {legend:true, ymin:20, ymax:60});
+
+  // MINI TRENDS
+  mkLineChart('voiceTrendMini', WEEKS, [{ label:'Voice NRI', data:VOICE_COMP, borderColor:'#6366f1', backgroundColor:'rgba(99,102,241,0.1)', ...chartDefaults, pointRadius:2 }], {ymin:25, ymax:50});
+  mkLineChart('motorTrendMini', WEEKS, [{ label:'Motor NRI', data:MOTOR_COMP, borderColor:'#14b8a6', backgroundColor:'rgba(20,184,166,0.1)', ...chartDefaults, pointRadius:2 }], {ymin:25, ymax:50});
+  mkLineChart('compositeMini', WEEKS, [{ label:'Composite', data:NRI_DATA, borderColor:'#8b5cf6', backgroundColor:'rgba(139,92,246,0.1)', ...chartDefaults, pointRadius:2 }], {ymin:25, ymax:50});
+
+  // MOTOR TREND
+  mkLineChart('motorTrendChart', WEEKS, [
+    { label:'Tapping SD (ms)', data:[34,33,32,34,31,32,31,33,31,31,31,32,31,31], borderColor:'#14b8a6', backgroundColor:'rgba(20,184,166,0.08)', ...chartDefaults, pointRadius:2 },
+    { label:'Gait Asymmetry x10', data:[0.6,0.6,0.5,0.6,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5], borderColor:'#8b5cf6', backgroundColor:'rgba(139,92,246,0.05)', ...chartDefaults, pointRadius:2 }
+  ], {legend:true});
+
+  // FEATURE IMPORTANCE
+  new Chart(C('featureImportanceChart'), {
+    type:'bar',
+    data:{
+      labels:['Semantic Coherence','Lexical Diversity','Speech Rate','Pause Duration','Tapping SD','Pitch Variability','Gait Asymmetry','Reaction Time','Scroll Hesitation'],
+      datasets:[{ label:'Effect Size (Cohen\'s d)', data:[1.45,1.31,1.24,1.18,0.98,0.89,0.82,0.76,0.71], backgroundColor:['rgba(59,130,246,0.8)','rgba(99,102,241,0.8)','rgba(139,92,246,0.8)','rgba(168,85,247,0.8)','rgba(20,184,166,0.8)','rgba(20,184,166,0.7)','rgba(20,184,166,0.6)','rgba(20,184,166,0.5)','rgba(20,184,166,0.4)'], borderWidth:0, borderRadius:4 }]
+    },
+    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false}, tooltip:{backgroundColor:'#1a2235', titleColor:'#f1f5f9', bodyColor:'#94a3b8', borderColor:'#1e3a5f', borderWidth:1} }, scales:{ x:{grid:{color:'rgba(30,58,95,0.4)'}, ticks:{color:'#64748b'}}, y:{grid:{display:false}, ticks:{color:'#94a3b8', font:{size:11}}} } }
+  });
+
+  // MODEL COMPARE
+  new Chart(C('modelCompareChart'), {
+    type:'bar',
+    data:{
+      labels:['MMSE\n(Clinical)','MoCA\n(Clinical)','LSTM-RNN','BERT\nTransformer','Multimodal\nEnsemble'],
+      datasets:[{ label:'AUC-ROC', data:[0.82,0.87,0.86,0.91,0.96], backgroundColor:['rgba(100,116,139,0.5)','rgba(100,116,139,0.5)','rgba(99,102,241,0.7)','rgba(59,130,246,0.7)','rgba(34,197,94,0.7)'], borderWidth:0, borderRadius:4 }]
+    },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false}, tooltip:{backgroundColor:'#1a2235', bodyColor:'#94a3b8', borderColor:'#1e3a5f', borderWidth:1} }, scales:{ x:{grid:{display:false}, ticks:{color:'#64748b',font:{size:10}}}, y:{grid:{color:'rgba(30,58,95,0.4)'}, ticks:{color:'#64748b'}, min:0.7, max:1.0} } }
+  });
+
+  // AUC COMPARE
+  new Chart(C('aucCompareChart'), {
+    type:'bar',
+    data:{
+      labels:['Random Forest','LSTM-RNN','BERT','Multimodal LSTM','Ensemble'],
+      datasets:[{ data:[0.78,0.86,0.91,0.94,0.96], backgroundColor:['rgba(100,116,139,0.5)','rgba(99,102,241,0.6)','rgba(59,130,246,0.7)','rgba(20,184,166,0.7)','rgba(34,197,94,0.8)'], borderWidth:0, borderRadius:4 }]
+    },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false} }, scales:{ x:{grid:{display:false}, ticks:{color:'#64748b',font:{size:10}}}, y:{grid:{color:'rgba(30,58,95,0.4)'}, ticks:{color:'#64748b'}, min:0.6, max:1.0} } }
+  });
+
+  // ROC CURVES
+  function rocPoints(auc) {
+    const pts = [{x:0,y:0}];
+    for(let i=0;i<=100;i++) {
+      const fp = i/100;
+      const tp = Math.min(1, Math.pow(fp, 1/(3*auc-1.5)));
+      pts.push({x:fp,y:tp});
+    }
+    pts.push({x:1,y:1});
+    return pts;
+  }
+  new Chart(C('rocChart'), {
+    type:'scatter',
+    data:{ datasets:[
+      { label:'Random Forest (0.78)', data:rocPoints(0.78), borderColor:'rgba(100,116,139,0.8)', showLine:true, pointRadius:0, fill:false, borderWidth:1.5 },
+      { label:'LSTM-RNN (0.86)', data:rocPoints(0.86), borderColor:'#6366f1', showLine:true, pointRadius:0, fill:false, borderWidth:1.5 },
+      { label:'BERT (0.91)', data:rocPoints(0.91), borderColor:'#3b82f6', showLine:true, pointRadius:0, fill:false, borderWidth:2 },
+      { label:'Multimodal LSTM (0.94)', data:rocPoints(0.94), borderColor:'#14b8a6', showLine:true, pointRadius:0, fill:false, borderWidth:2 },
+      { label:'Ensemble ★ (0.96)', data:rocPoints(0.96), borderColor:'#22c55e', showLine:true, pointRadius:0, fill:false, borderWidth:2.5 },
+      { label:'Random (0.50)', data:[{x:0,y:0},{x:1,y:1}], borderColor:'rgba(100,116,139,0.3)', showLine:true, pointRadius:0, fill:false, borderDash:[4,4], borderWidth:1 },
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:true, labels:{ color:'#94a3b8', font:{size:11}, boxWidth:20 } }, tooltip:{enabled:false} }, scales:{ x:{ grid:{color:'rgba(30,58,95,0.4)'}, ticks:{color:'#64748b'}, title:{display:true,text:'False Positive Rate',color:'#64748b'} }, y:{ grid:{color:'rgba(30,58,95,0.4)'}, ticks:{color:'#64748b'}, title:{display:true,text:'True Positive Rate',color:'#64748b'} } } }
+  });
+
+  // CORRELATION CHART
+  const corLabels = ['Speech Rate','Pause Dur.','Lex. Diversity','Pitch Var.','Semantic Coh.','Tapping SD','Gait Asym.'];
+  new Chart(C('correlationChart'), {
+    type:'bar',
+    data:{
+      labels:corLabels,
+      datasets:corLabels.map((l,i) => ({
+        label:l,
+        data:[0.92,0.88,0.85,0.79,0.94,0.71,0.68].map((v,j) => i===j?v:Math.random()*0.5+0.3),
+        backgroundColor:`hsla(${200+i*25},70%,60%,0.6)`, borderWidth:0
+      }))
+    },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false} }, scales:{ x:{grid:{display:false}, ticks:{color:'#64748b',font:{size:10}}}, y:{grid:{color:'rgba(30,58,95,0.4)'}, ticks:{color:'#64748b'}, min:0, max:1} } }
+  });
+
+  // WAVEFORM
+  const waveEl = document.getElementById('waveBars');
+  for(let i=0;i<60;i++) {
+    const b = document.createElement('div');
+    b.className = 'wave-bar';
+    b.style.height = (Math.random()*30+5)+'px';
+    b.style.display='inline-block';
+    waveEl.appendChild(b);
+  }
+
+  // MOTOR LIVE UPDATE
+  setInterval(updateMotorLive, 2000);
+
+  // VOICE metrics simulate after recording
+});
+
+// ═══════════ RECORDING ═══════════
+let recInterval, recSecs=0, isRec=false;
+let waveInterval;
+
+function toggleRecording() {
+  if(!isRec) startRecording();
+  else stopRecording();
+}
+
+function startRecording() {
+  isRec=true;
+  recSecs=0;
+  const btn = document.getElementById('recBtn');
+  btn.classList.add('active');
+  document.getElementById('recStatus').textContent = '● Recording...';
+  document.getElementById('recStatus').style.color = 'var(--red)';
+  recInterval = setInterval(() => {
+    recSecs++;
+    const m = String(Math.floor(recSecs/60)).padStart(2,'0');
+    const s = String(recSecs%60).padStart(2,'0');
+    document.getElementById('recTimer').textContent = m+':'+s;
+  }, 1000);
+  waveInterval = setInterval(animateWave, 80);
+  setTimeout(() => { if(isRec) runAnalysis(); }, 3000);
+}
+
+function stopRecording() {
+  isRec=false;
+  clearInterval(recInterval);
+  clearInterval(waveInterval);
+  document.getElementById('recBtn').classList.remove('active');
+  document.getElementById('recStatus').textContent = '✓ Recording complete — analyzing...';
+  document.getElementById('recStatus').style.color = 'var(--green)';
+  runAnalysis();
+}
+
+function animateWave() {
+  document.querySelectorAll('.wave-bar').forEach(b => {
+    b.style.height = (Math.random()*40+5)+'px';
+    b.style.opacity = isRec ? (Math.random()*0.6+0.4) : '0.2';
+  });
+}
+
+function runAnalysis() {
+  // Step 2
+  setTimeout(() => {
+    document.getElementById('step2dot').style.background='var(--accent)';
+    document.getElementById('step2status').textContent='Processing...';
+    document.getElementById('step2status').style.color='var(--accent)';
+  }, 500);
+  // Step 3
+  setTimeout(() => {
+    document.getElementById('step2dot').style.background='var(--green)';
+    document.getElementById('step2status').textContent='✓ Done';
+    document.getElementById('step2status').style.color='var(--green)';
+    document.getElementById('step3dot').style.background='var(--accent)';
+    document.getElementById('step3status').textContent='Analyzing...';
+    document.getElementById('step3status').style.color='var(--accent)';
+  }, 2000);
+  // Step 4
+  setTimeout(() => {
+    document.getElementById('step3dot').style.background='var(--green)';
+    document.getElementById('step3status').textContent='✓ Done';
+    document.getElementById('step3status').style.color='var(--green)';
+    document.getElementById('step4dot').style.background='var(--accent)';
+    document.getElementById('step4status').textContent='Running BERT...';
+    document.getElementById('step4status').style.color='var(--accent)';
+  }, 3500);
+  // Complete
+  setTimeout(() => {
+    document.getElementById('step4dot').style.background='var(--green)';
+    document.getElementById('step4status').textContent='✓ Done';
+    document.getElementById('step4status').style.color='var(--green)';
+    document.getElementById('recStatus').textContent='✅ Analysis complete! NRI updated.';
+    document.getElementById('recStatus').style.color='var(--green)';
+    // Show metrics
+    document.getElementById('vm1').textContent='121';
+    document.getElementById('vm2').textContent='0.54';
+    document.getElementById('vm3').textContent='0.68';
+    document.getElementById('vm4').textContent='34.1';
+    document.getElementById('vm5').textContent='0.74';
+    document.getElementById('vm6').textContent='3.2%';
+  }, 5000);
+}
+
+// ═══════════ TAPPING TEST ═══════════
+let tapCount=0, tapActive=false, tapTimeoutId;
+function tapTest() {
+  if(!tapActive) return;
+  tapCount++;
+  document.getElementById('tapCount').textContent=tapCount;
+  const el = document.getElementById('tapArea');
+  el.style.transform='scale(0.92)';
+  setTimeout(()=>el.style.transform='scale(1)',80);
+}
+function startTapTest() {
+  tapCount=0; tapActive=true;
+  document.getElementById('tapCount').textContent='0';
+  document.getElementById('tapTimer').textContent='10 seconds remaining...';
+  document.getElementById('tapArea').style.borderColor='var(--red)';
+  let t=10;
+  const intv = setInterval(()=>{
+    t--;
+    document.getElementById('tapTimer').textContent=t+' seconds remaining...';
+    if(t<=0){
+      clearInterval(intv);
+      tapActive=false;
+      document.getElementById('tapArea').style.borderColor='var(--green)';
+      const rate=tapCount/10;
+      let result='';
+      if(rate>5) result='✅ Excellent tapping speed ('+rate.toFixed(1)+' taps/sec). Well within normal range for your age group.';
+      else if(rate>3) result='⚠️ Moderate tapping speed ('+rate.toFixed(1)+' taps/sec). Slightly below average — monitor over time.';
+      else result='🔴 Low tapping speed ('+rate.toFixed(1)+' taps/sec). Consider scheduling a clinical motor assessment.';
+      document.getElementById('tapResult').textContent=result;
+      document.getElementById('tapTimer').textContent='Test complete!';
+    }
+  },1000);
+}
+function resetTapTest() {
+  tapCount=0; tapActive=false;
+  document.getElementById('tapCount').textContent='0';
+  document.getElementById('tapTimer').textContent='Press Start to begin';
+  document.getElementById('tapResult').textContent='Complete the test above to see your result.';
+  document.getElementById('tapArea').style.borderColor='var(--accent)';
+}
+
+// ═══════════ MOTOR LIVE UPDATE ═══════════
+function updateMotorLive() {
+  const vals = [
+    [0.08+Math.random()*0.03, 45, 'mLive1','mBar1'],
+    [28+Math.random()*8, 38, 'mLive2','mBar2'],
+    [0.04+Math.random()*0.02, 25, 'mLive3','mBar3'],
+    [310+Math.random()*40, 35, 'mLive4','mBar4'],
+    [1.2+Math.random()*0.5, 18, 'mLive5','mBar5'],
+  ];
+  vals.forEach(([v,pct,vid,bid]) => {
+    document.getElementById(vid).textContent = typeof v==='number'&&v>10 ? Math.round(v) : v.toFixed(2);
+    document.getElementById(bid).style.width = (pct + Math.random()*5)+'%';
+  });
+}
+function updateMotorStatus() { /* toggles handled by CSS */ }
+
+// ═══════════ ONBOARDING ═══════════
+let currentStep=2;
+function nextStep(n) {
+  document.querySelectorAll('[id^=onboardStep]').forEach(el=>el.style.display='none');
+  document.getElementById('onboardStep'+n).style.display='block';
+  currentStep=n;
+  const dots = document.querySelectorAll('#onboardSteps .step-dot');
+  dots.forEach((d,i)=>{
+    d.classList.remove('active','done');
+    if(i+1<n) d.classList.add('done');
+    else if(i+1===n) d.classList.add('active');
+  });
+}
+
+// ═══════════ REPORT ═══════════
+function exportReport() {
+  document.getElementById('exportMsg').style.display='block';
+  setTimeout(()=>document.getElementById('exportMsg').style.display='none', 4000);
+}
+function printReport() { window.print(); }
+
+// ═══════════ PROFILE ═══════════
+function showSaveMsg() {
+  document.getElementById('saveMsg').style.display='inline';
+  setTimeout(()=>document.getElementById('saveMsg').style.display='none', 3000);
+}
+
+// ═══════════ TAB SWITCH ═══════════
+function switchTab(el, period) {
+  document.querySelectorAll('.tab-pill').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  // Could update chart data based on period — simplified here
+}
+</script>
+</body>
+</html>
